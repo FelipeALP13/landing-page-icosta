@@ -61,6 +61,46 @@ const tinyFontDeclarations = fontSizes.filter((size) => size < 0.75).length;
 const bareImages = [...html.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]).filter((image) => !/\swidth="\d+"/.test(image) || !/\sheight="\d+"/.test(image));
 const topOfPage = html.match(/<header[\s\S]*?<\/section>/)?.[0] ?? '';
 const topContactLinkCount = (topOfPage.match(/href="#contato"/g) || []).length;
+const readBinary = (relative) => fs.readFileSync(path.join(root, relative));
+const pngSize = (relative) => {
+  const bytes = readBinary(relative);
+  return bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' ? `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}` : null;
+};
+const jpegSize = (relative) => {
+  const bytes = readBinary(relative);
+  for (let index = 2; index < bytes.length;) {
+    if (bytes[index] !== 0xff) { index += 1; continue; }
+    const marker = bytes[index + 1];
+    if (marker >= 0xc0 && marker <= 0xc3) return `${bytes.readUInt16BE(index + 7)}x${bytes.readUInt16BE(index + 5)}`;
+    index += 2 + bytes.readUInt16BE(index + 2);
+  }
+  return null;
+};
+const icoSizes = (relative) => {
+  const bytes = readBinary(relative);
+  if (bytes.readUInt16LE(0) !== 0 || bytes.readUInt16LE(2) !== 1) return [];
+  return Array.from({ length: bytes.readUInt16LE(4) }, (_, index) => bytes.readUInt8(6 + index * 16) || 256);
+};
+const exists = (relative) => fs.existsSync(path.join(root, relative));
+const notFoundHtml = exists('404.html') ? fs.readFileSync(path.join(root, '404.html'), 'utf8') : '';
+const notFoundAssets = [...notFoundHtml.matchAll(/(?:src|href)="(\/[^"#?]+)"/g)].map((match) => match[1].slice(1));
+const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+let structuredData = null;
+try { structuredData = JSON.parse(ldMatch?.[1] ?? 'null'); } catch { structuredData = null; }
+const people = structuredData?.employee ?? [];
+const ldStrings = [];
+(function collect(value) {
+  if (typeof value === 'string') ldStrings.push(value);
+  else if (Array.isArray(value)) value.forEach(collect);
+  else if (value && typeof value === 'object') Object.values(value).forEach(collect);
+})(structuredData);
+const metaDescription = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '';
+const assetsIgnore = exists('.assetsignore')
+  ? fs.readFileSync(path.join(root, '.assetsignore'), 'utf8').split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
+  : [];
+const brandSources = fs.readdirSync(path.resolve('brand')).filter((file) => /\.(?:mjs|py)$/.test(file))
+  .map((file) => fs.readFileSync(path.resolve('brand', file), 'utf8')).join('\n');
+const brandAssetsStillNeeded = ['hero-architecture-v2.jpg', 'isilda-maria-da-costa-e-silva.webp', 'monogram.svg'].filter((name) => brandSources.includes(name));
 const officialUrl = 'https://icosta.adv.br/';
 const legacyPreviewHost = 'icosta-advocacia.saltytern4.chatgpt.site';
 const publicMetadata = `${html}\n${robotsTxt}\n${sitemapXml}\n${securityTxt}`;
@@ -70,6 +110,32 @@ const report = {
   sectionCount: (html.match(/<section/g) || []).length,
   metaDescription: /name="description"/.test(html),
   structuredData: /application\/ld\+json/.test(html),
+  faviconSet: /rel="icon" href="assets\/favicon\.svg" type="image\/svg\+xml"/.test(html) &&
+    /rel="icon" href="favicon\.ico" sizes="48x48"/.test(html) &&
+    /rel="icon" href="assets\/favicon-32\.png" type="image\/png" sizes="32x32"/.test(html) &&
+    /rel="icon" href="assets\/favicon-192\.png" type="image\/png" sizes="192x192"/.test(html) &&
+    /rel="apple-touch-icon" href="apple-touch-icon\.png" sizes="180x180"/.test(html) &&
+    pngSize('assets/favicon-32.png') === '32x32' && pngSize('assets/favicon-192.png') === '192x192' &&
+    pngSize('apple-touch-icon.png') === '180x180' && JSON.stringify(icoSizes('favicon.ico')) === '[16,32,48]',
+  notFoundPage: /<title>Página não encontrada \| ICosta Advocacia<\/title>/.test(notFoundHtml) &&
+    /name="robots" content="noindex,follow"/.test(notFoundHtml) && (notFoundHtml.match(/<h1/g) || []).length === 1 &&
+    /href="\/"/.test(notFoundHtml) && /href="\/#contato"/.test(notFoundHtml) &&
+    /http-equiv="Content-Security-Policy"/.test(notFoundHtml) && !/<script\b(?![^>]*\ssrc=)[^>]*>/.test(notFoundHtml) &&
+    notFoundAssets.length >= 4 && notFoundAssets.every(exists),
+  metaDescriptionLength: metaDescription.length,
+  metaDescriptionQuality: metaDescription.length > 0 && metaDescription.length <= 155 &&
+    /São José dos Campos desde 2005/.test(metaDescription) && /Família/.test(metaDescription),
+  structuredDataValid: structuredData?.['@type'] === 'LegalService' && structuredData.foundingDate === '2005' &&
+    structuredData.contactPoint?.contactType === 'customer service' && !/WhatsApp/.test(JSON.stringify(structuredData.contactPoint)) &&
+    people.length === 2 && people.every((person) => person['@type'] === 'Person' && person['@id']?.startsWith(officialUrl) && person.url === `${officialUrl}#profissionais`) &&
+    !people.find((person) => person.name === 'Simone da Costa e Silva')?.image &&
+    ldStrings.every((value) => value.trim().length > 0) &&
+    ldStrings.filter((value) => /^https?:/.test(value) && !value.includes('schema.org') && !value.includes('google.com') && !value.includes('instagram.com')).every((value) => value.startsWith(officialUrl)),
+  socialCardReady: jpegSize('assets/social-card.jpg') === '1200x630' &&
+    /h1 em \{[^}]*font-style: normal/.test(fs.readFileSync(path.resolve('brand', 'social-card.html'), 'utf8')),
+  assetsIgnoreReady: assetsIgnore.includes('server/') && assetsIgnore.includes('.openai/') &&
+    assetsIgnore.filter((entry) => !entry.endsWith('/')).every(exists) && brandAssetsStillNeeded.every((name) => exists(`assets/${name}`)) &&
+    !assetsIgnore.some((entry) => references.includes(entry)),
   practiceAreaCount: (html.match(/data-practice/g) || []).length,
   tinyFontDeclarations,
   imagesWithoutDimensions: bareImages.length,
@@ -153,6 +219,12 @@ if (
   report.h1Count !== 1 ||
   !report.metaDescription ||
   !report.structuredData ||
+  !report.faviconSet ||
+  !report.notFoundPage ||
+  !report.metaDescriptionQuality ||
+  !report.structuredDataValid ||
+  !report.socialCardReady ||
+  !report.assetsIgnoreReady ||
   report.practiceAreaCount !== 6 ||
   report.tinyFontDeclarations !== 0 ||
   report.imagesWithoutDimensions !== 0 ||

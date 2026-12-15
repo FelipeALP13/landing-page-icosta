@@ -479,6 +479,15 @@ dialog::backdrop { background: rgba(4, 16, 12, .8); -webkit-backdrop-filter: blu
 .dialog-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 0 1.5rem 1.75rem; }
 .dialog-actions p { font-size: var(--fs-sm); color: var(--accent); }
 
+/* ---------- Página 404 ---------- */
+.notfound { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; gap: 2rem; padding: 2rem clamp(1.25rem, 6vw, 4rem); }
+.notfound .brand img { height: 50px; }
+.notfound-body { display: grid; gap: 1.5rem; align-content: center; justify-items: start; max-width: 40rem; }
+.notfound h1 { font-size: min(var(--fs-h2), 11vw); }
+.notfound-body > p:not(.eyebrow) { color: var(--text-muted); }
+.notfound-actions { display: flex; flex-wrap: wrap; gap: 1rem; }
+.notfound-id { font-size: var(--fs-xs); color: var(--text-muted); }
+
 /* ---------- Revelação ---------- */
 .reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
 .reveal.visible { opacity: 1; transform: none; }
@@ -533,7 +542,7 @@ dialog::backdrop { background: rgba(4, 16, 12, .8); -webkit-backdrop-filter: blu
   .hero { min-height: min(100svh, 820px); align-items: end; padding-block: calc(var(--header-h) + 7rem) 3rem; }
   .hero-media img { object-position: 84% 40%; }
   .hero-media::after { background: linear-gradient(180deg, rgba(7, 27, 22, .78) 0%, rgba(7, 27, 22, .3) 14%, rgba(7, 27, 22, .42) 30%, rgba(7, 27, 22, .82) 52%, rgba(7, 27, 22, .94) 100%); }
-  .hero-actions .btn { width: 100%; }
+  .hero-actions .btn, .notfound-actions .btn { width: 100%; }
   .eyebrow-sep { display: none; }
   .eyebrow { gap: .5rem .75rem; }
   .btn-lg { width: 100%; }

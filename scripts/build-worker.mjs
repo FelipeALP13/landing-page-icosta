@@ -11,8 +11,10 @@ const builtManifest = path.join(staticRoot, '.openai', 'hosting.json');
 const mimeTypes = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
+  '.ico': 'image/x-icon',
   '.jpg': 'image/jpeg',
   '.js': 'text/javascript; charset=utf-8',
+  '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
   '.webp': 'image/webp',
@@ -20,7 +22,14 @@ const mimeTypes = {
   '.xml': 'application/xml; charset=utf-8',
 };
 
-const excludedTopLevel = new Set(['server', '.openai', '_headers']);
+const excludedTopLevel = new Set(['server', '.openai', '_headers', '.assetsignore']);
+const assetsIgnorePath = path.join(staticRoot, '.assetsignore');
+const ignoredPatterns = fs.existsSync(assetsIgnorePath)
+  ? fs.readFileSync(assetsIgnorePath, 'utf8').split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
+  : [];
+const isIgnored = (relative) => ignoredPatterns.some((pattern) => (
+  pattern.endsWith('/') ? relative.startsWith(pattern) : relative === pattern
+));
 const textExtensions = new Set(['.css', '.html', '.js', '.json', '.mjs', '.svg', '.txt', '.xml']);
 const files = [];
 
@@ -30,7 +39,7 @@ function walk(directory, relative = '') {
     const entryRelative = path.posix.join(relative, entry.name);
     const entryPath = path.join(directory, entry.name);
     if (entry.isDirectory()) walk(entryPath, entryRelative);
-    else if (entry.isFile()) files.push(entryRelative);
+    else if (entry.isFile()) { if (!isIgnored(entryRelative)) files.push(entryRelative); }
     else throw new Error(`Unsupported build input: ${entryRelative}`);
   }
 }
@@ -71,9 +80,11 @@ function responseHeaders(asset, pathname) {
   return {
     ...SECURITY_HEADERS,
     'Content-Type': asset?.contentType ?? 'text/plain; charset=utf-8',
-    'Cache-Control': pathname === '/index.html' || pathname === '/.well-known/security.txt'
-      ? 'no-cache'
-      : 'public, max-age=3600',
+    'Cache-Control': !asset
+      ? 'no-store'
+      : pathname === '/index.html' || pathname === '/.well-known/security.txt'
+        ? 'no-cache'
+        : 'public, max-age=3600',
     ...(asset ? { ETag: asset.etag } : {}),
   };
 }
@@ -83,6 +94,13 @@ function decodeBase64(value) {
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
   return bytes;
+}
+
+function notFound(method) {
+  const page = ASSETS['/404.html'];
+  if (!page) return new Response('Not found', { status: 404, headers: responseHeaders(null, '') });
+  const headers = { ...responseHeaders(null, ''), 'Content-Type': page.contentType };
+  return new Response(method === 'HEAD' ? null : decodeBase64(page.body), { status: 404, headers });
 }
 
 export default {
@@ -99,8 +117,8 @@ export default {
     try { pathname = decodeURIComponent(new URL(request.url).pathname); }
     catch { return new Response('Bad request', { status: 400, headers: responseHeaders(null, '') }); }
     if (pathname === '/') pathname = '/index.html';
-    const asset = ASSETS[pathname];
-    if (!asset) return new Response('Not found', { status: 404, headers: responseHeaders(null, pathname) });
+    const asset = pathname === '/404.html' ? undefined : ASSETS[pathname];
+    if (!asset) return notFound(method);
 
     const headers = responseHeaders(asset, pathname);
     if (request.headers.get('If-None-Match') === asset.etag) {

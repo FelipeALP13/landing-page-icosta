@@ -41,6 +41,9 @@ node scripts/validate-worker.mjs
 ## Estrutura
 
 - `dist/`: versão publicável do site
+- `dist/404.html`: página de erro com a identidade da marca, servida pelo Worker com status 404 e sem cache
+- `dist/.assetsignore`: arquivos que ficam no repositório, mas fora do pacote de publicação (assets antigos usados pelos scripts de `brand/`)
+- `dist/favicon.ico`, `dist/apple-touch-icon.png` e `dist/assets/favicon*.{svg,png}`: ícones do site
 - `brand/social-card.html`: fonte editável do cartão usado em compartilhamentos
 - `scripts/check-site.mjs`: verificações de conteúdo e integridade
 - `.openai/hosting.json`: configuração de hospedagem do projeto
