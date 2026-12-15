@@ -47,6 +47,7 @@ node scripts/validate-worker.mjs
 - `brand/social-card.html`: fonte editável do cartão usado em compartilhamentos
 - `scripts/check-site.mjs`: verificações de conteúdo e integridade
 - `.openai/hosting.json`: configuração de hospedagem do projeto
+- `wrangler.jsonc`: configuração de entrega estática no Cloudflare (Workers Static Assets). Não define rotas nem domínio; `dist/_headers` traz os cabeçalhos de segurança e de cache
 
 O Worker aplica os cabeçalhos de segurança em todas as respostas. O arquivo `dist/_headers` documenta a política e a CSP no HTML funciona como defesa adicional.
 

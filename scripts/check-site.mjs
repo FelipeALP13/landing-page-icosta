@@ -101,6 +101,26 @@ const assetsIgnore = exists('.assetsignore')
 const brandSources = fs.readdirSync(path.resolve('brand')).filter((file) => /\.(?:mjs|py)$/.test(file))
   .map((file) => fs.readFileSync(path.resolve('brand', file), 'utf8')).join('\n');
 const brandAssetsStillNeeded = ['hero-architecture-v2.jpg', 'isilda-maria-da-costa-e-silva.webp', 'monogram.svg'].filter((name) => brandSources.includes(name));
+const headerRules = new Map();
+let currentHeaderRule = null;
+for (const rawLine of headers.split(/\r?\n/)) {
+  if (!rawLine.trim() || rawLine.trim().startsWith('#')) continue;
+  if (/^\s/.test(rawLine)) {
+    const separator = rawLine.indexOf(':');
+    if (currentHeaderRule && separator > 0) headerRules.get(currentHeaderRule).set(rawLine.slice(0, separator).trim(), rawLine.slice(separator + 1).trim());
+  } else {
+    currentHeaderRule = rawLine.trim();
+    if (!headerRules.has(currentHeaderRule)) headerRules.set(currentHeaderRule, new Map());
+  }
+}
+const workerBuildSource = fs.readFileSync(path.resolve('scripts', 'build-worker.mjs'), 'utf8');
+const workerSecurityHeaders = new Function(`return ${workerBuildSource.match(/const securityHeaders = (\{[\s\S]*?\n\});/)?.[1] ?? 'null'}`)();
+const staticSecurityHeaders = Object.fromEntries(headerRules.get('/*') ?? []);
+let wranglerConfig = null;
+try {
+  wranglerConfig = JSON.parse(fs.readFileSync(path.resolve('wrangler.jsonc'), 'utf8').split(/\r?\n/).filter((line) => !/^\s*\/\//.test(line)).join('\n'));
+} catch { wranglerConfig = null; }
+const cacheOf = (rule) => headerRules.get(rule)?.get('Cache-Control') ?? '';
 const officialUrl = 'https://icosta.adv.br/';
 const legacyPreviewHost = 'icosta-advocacia.saltytern4.chatgpt.site';
 const publicMetadata = `${html}\n${robotsTxt}\n${sitemapXml}\n${securityTxt}`;
@@ -136,6 +156,17 @@ const report = {
   assetsIgnoreReady: assetsIgnore.includes('server/') && assetsIgnore.includes('.openai/') &&
     assetsIgnore.filter((entry) => !entry.endsWith('/')).every(exists) && brandAssetsStillNeeded.every((name) => exists(`assets/${name}`)) &&
     !assetsIgnore.some((entry) => references.includes(entry)),
+  staticHeadersInSyncWithWorker: Boolean(workerSecurityHeaders) &&
+    JSON.stringify(Object.entries(staticSecurityHeaders).sort()) === JSON.stringify(Object.entries(workerSecurityHeaders).sort()),
+  staticCachePolicy: /immutable/.test(cacheOf('/assets/fonts/*')) && /max-age=31536000/.test(cacheOf('/assets/fonts/*')) &&
+    ['/assets/*.webp', '/assets/*.jpg', '/assets/*.png', '/assets/*.svg', '/favicon.ico', '/apple-touch-icon.png'].every((rule) => /max-age=86400/.test(cacheOf(rule))) &&
+    !headerRules.has('/index.html') && !headerRules.has('/styles.css') && !headerRules.has('/script.js') &&
+    headerRules.size <= 100,
+  workersDevNotIndexed: headerRules.get('https://:version.:subdomain.workers.dev/*')?.get('X-Robots-Tag') === 'noindex',
+  wranglerConfigValid: wranglerConfig?.name === 'icosta-advocacia' && /^\d{4}-\d{2}-\d{2}$/.test(wranglerConfig.compatibility_date ?? '') &&
+    wranglerConfig.assets?.directory === './dist' && wranglerConfig.assets?.not_found_handling === '404-page' &&
+    wranglerConfig.workers_dev === true && !('main' in wranglerConfig) &&
+    !('routes' in wranglerConfig) && !('route' in wranglerConfig) && !('custom_domain' in wranglerConfig),
   practiceAreaCount: (html.match(/data-practice/g) || []).length,
   tinyFontDeclarations,
   imagesWithoutDimensions: bareImages.length,
@@ -225,6 +256,10 @@ if (
   !report.structuredDataValid ||
   !report.socialCardReady ||
   !report.assetsIgnoreReady ||
+  !report.staticHeadersInSyncWithWorker ||
+  !report.staticCachePolicy ||
+  !report.workersDevNotIndexed ||
+  !report.wranglerConfigValid ||
   report.practiceAreaCount !== 6 ||
   report.tinyFontDeclarations !== 0 ||
   report.imagesWithoutDimensions !== 0 ||

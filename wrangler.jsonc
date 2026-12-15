@@ -1,0 +1,14 @@
+{
+  // Entrega estática do site ICosta Advocacia com Cloudflare Workers Static Assets (sem código de Worker).
+  // Este arquivo NÃO define rotas nem domínio personalizado: publicá-lo não altera icosta.adv.br.
+  // O domínio será anexado manualmente no momento da migração (etapa de cutover).
+  "name": "icosta-advocacia",
+  "compatibility_date": "2026-12-15",
+  "workers_dev": true,
+  "assets": {
+    // Cabeçalhos: dist/_headers. Arquivos fora do pacote: dist/.assetsignore.
+    "directory": "./dist",
+    // Rotas inexistentes respondem 404 com dist/404.html.
+    "not_found_handling": "404-page"
+  }
+}
