@@ -48,6 +48,7 @@ node scripts/validate-worker.mjs
 - `scripts/check-site.mjs`: verificações de conteúdo e integridade
 - `.openai/hosting.json`: configuração de hospedagem do projeto
 - `wrangler.jsonc`: configuração de entrega estática no Cloudflare (Workers Static Assets). Não define rotas nem domínio; `dist/_headers` traz os cabeçalhos de segurança e de cache
+- `vercel.json` e `scripts/build-vercel.mjs`: publicação na Vercel. O build copia `dist/` para `vercel-public/` sem os arquivos internos (`server/`, `.openai/`, `_headers`, `.assetsignore` e os assets listados em `dist/.assetsignore`); `vercel.json` repete os cabeçalhos de segurança e de cache do `_headers` e marca os endereços `*.vercel.app` com `noindex`
 
 O Worker aplica os cabeçalhos de segurança em todas as respostas. O arquivo `dist/_headers` documenta a política e a CSP no HTML funciona como defesa adicional.
 

@@ -8,3 +8,6 @@ __pycache__/
 .sites-publish*/
 .sites-*.patch
 outputs/
+vercel-public/
+.vercel/
+.wrangler/

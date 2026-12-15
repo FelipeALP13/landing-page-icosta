@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build-worker.mjs",
-    "check": "node scripts/check-site.mjs && node --check dist/theme-init.js && node --check dist/script.js && node scripts/build-worker.mjs && node scripts/validate-worker.mjs"
+    "check": "node scripts/check-site.mjs && node --check dist/theme-init.js && node --check dist/script.js && node scripts/build-worker.mjs && node scripts/validate-worker.mjs && node scripts/validate-vercel.mjs",
+    "build:vercel": "node scripts/build-vercel.mjs"
   }
 }

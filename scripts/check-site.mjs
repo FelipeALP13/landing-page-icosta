@@ -120,6 +120,10 @@ let wranglerConfig = null;
 try {
   wranglerConfig = JSON.parse(fs.readFileSync(path.resolve('wrangler.jsonc'), 'utf8').split(/\r?\n/).filter((line) => !/^\s*\/\//.test(line)).join('\n'));
 } catch { wranglerConfig = null; }
+let vercelConfig = null;
+try { vercelConfig = JSON.parse(fs.readFileSync(path.resolve('vercel.json'), 'utf8')); } catch { vercelConfig = null; }
+const vercelRule = (source, predicate = () => true) => (vercelConfig?.headers ?? []).find((rule) => rule.source === source && predicate(rule));
+const vercelHeaderMap = (rule) => Object.fromEntries((rule?.headers ?? []).map(({ key, value }) => [key, value]));
 const cacheOf = (rule) => headerRules.get(rule)?.get('Cache-Control') ?? '';
 const officialUrl = 'https://icosta.adv.br/';
 const legacyPreviewHost = 'icosta-advocacia.saltytern4.chatgpt.site';
@@ -167,6 +171,13 @@ const report = {
     wranglerConfig.assets?.directory === './dist' && wranglerConfig.assets?.not_found_handling === '404-page' &&
     wranglerConfig.workers_dev === true && !('main' in wranglerConfig) &&
     !('routes' in wranglerConfig) && !('route' in wranglerConfig) && !('custom_domain' in wranglerConfig),
+  vercelConfigValid: vercelConfig?.outputDirectory === 'vercel-public' && vercelConfig.buildCommand === 'node scripts/build-vercel.mjs' &&
+    fs.existsSync(path.resolve('scripts', 'build-vercel.mjs')) &&
+    JSON.stringify(Object.entries(vercelHeaderMap(vercelRule('/(.*)', (rule) => !rule.has))).sort()) === JSON.stringify(Object.entries(workerSecurityHeaders ?? {}).sort()) &&
+    /immutable/.test(vercelHeaderMap(vercelRule('/assets/fonts/(.*)'))['Cache-Control'] ?? '') &&
+    /max-age=86400/.test(vercelHeaderMap(vercelRule('/assets/((?!fonts/).*)'))['Cache-Control'] ?? '') &&
+    /max-age=86400/.test(vercelHeaderMap(vercelRule('/favicon.ico'))['Cache-Control'] ?? '') &&
+    vercelRule('/(.*)', (rule) => rule.has?.some((condition) => condition.type === 'host' && /vercel\\\.app/.test(condition.value)))?.headers?.[0]?.value === 'noindex',
   practiceAreaCount: (html.match(/data-practice/g) || []).length,
   tinyFontDeclarations,
   imagesWithoutDimensions: bareImages.length,
@@ -260,6 +271,7 @@ if (
   !report.staticCachePolicy ||
   !report.workersDevNotIndexed ||
   !report.wranglerConfigValid ||
+  !report.vercelConfigValid ||
   report.practiceAreaCount !== 6 ||
   report.tinyFontDeclarations !== 0 ||
   report.imagesWithoutDimensions !== 0 ||
