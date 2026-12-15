@@ -1,8 +1,8 @@
-# Auditoria do site — 24 de outubro de 2026
+# Auditoria do site — 28 de outubro de 2026
 
 ## Resultado
 
-O site está tecnicamente consistente para uma presença institucional informativa e, na versão auditada, não apresenta promessas de resultado, divulgação de preços, comparação com outros profissionais, relatos de êxito, linguagem de urgência ou chamadas incompatíveis com a sobriedade esperada da publicidade jurídica.
+O site está tecnicamente consistente para uma presença institucional informativa e, na versão auditada, não apresenta promessas de resultado, divulgação de preços, comparação com outros profissionais, relatos de êxito, linguagem de urgência ou chamadas incompatíveis com a sobriedade esperada da publicidade jurídica. Testes automatizados e navegação em Chrome real, nos tamanhos desktop e celular, não identificaram erros de JavaScript, recursos ausentes, falhas nas interações principais ou estouro horizontal.
 
 Esta análise é uma revisão técnica e editorial baseada nas regras públicas vigentes. Ela não substitui parecer jurídico formal nem validação do Tribunal de Ética e Disciplina da OAB.
 
@@ -27,6 +27,9 @@ Esta análise é uma revisão técnica e editorial baseada nas regras públicas 
 
 - Título e metadados ajustados para advocacia em São José dos Campos.
 - Dados estruturados enriquecidos com mapa, imagem e identificador da organização.
+- Domínio definitivo `https://icosta.adv.br/` preparado no canonical, Open Graph, Twitter Card, JSON-LD, sitemap, robots e `security.txt`, sem publicação ou alteração de DNS.
+- Cartão social próprio em 1200 × 630 pixels, com identidade da marca e texto legível em compartilhamentos.
+- Dados estruturados ampliados com área atendida em São José dos Campos e vínculo das profissionais com o escritório.
 - Fontes passaram a ser hospedadas localmente, com as respectivas licenças.
 - Painéis interativos e janelas receberam identificação semântica para tecnologias assistivas.
 - Navegação móvel e janelas laterais receberam contenção de foco.
@@ -37,6 +40,8 @@ Esta análise é uma revisão técnica e editorial baseada nas regras públicas 
 - Entrega migrada de hospedagem estática para um Worker mínimo que aplica cabeçalhos contra clickjacking, MIME sniffing, vazamento de referência e acesso a recursos sensíveis do navegador em todas as respostas.
 - Canal padronizado `.well-known/security.txt` criado para comunicação responsável de vulnerabilidades.
 - Verificação automatizada ampliada para barrar regressões de CSP, cabeçalhos, scripts inline e pontos de injeção no DOM.
+- Build do Worker normalizado para produzir o mesmo conteúdo com quebras de linha Windows ou Unix.
+- Regras de final de linha e arquivos binários documentadas em `.gitattributes`.
 
 ## Informações ainda pendentes
 
@@ -44,13 +49,14 @@ Os itens abaixo não impedem o funcionamento do site, mas aumentariam confiança
 
 - Mini-biografias das profissionais.
 - Foto profissional da Dra. Simone da Costa e Silva.
-- Confirmação do histórico: início da trajetória em 1982 versus abertura da sociedade em 2005.
+- Histórico confirmado pelo proprietário em 15/12/2026: o escritório foi fundado em 2005 (referências a 1982 removidas do site).
 - Confirmação se “ICosta Advocacia e Consultoria Jurídica” corresponde ao nome empresarial registrado ou apenas à assinatura de marca.
-- Abrangência geográfica e disponibilidade de atendimento on-line.
+- Confirmação de eventual atendimento fora de São José dos Campos e disponibilidade de atendimento on-line.
 - Link direto do perfil oficial no Google Maps/Google Business.
-- Vinculação do domínio `icosta.adv.br` ao projeto Sites e correção do DNS/hospedagem; em 24/10/2026 o domínio ainda respondia HTTP 503 e não havia domínio personalizado cadastrado.
-- Decisão e autorização para tornar o site público; o projeto está em acesso personalizado, visível apenas ao proprietário.
+- Vinculação futura do domínio `icosta.adv.br` ao projeto Sites e configuração dos registros web no DNS; em 28/10/2026 o domínio não possuía registro A/AAAA, e `www.icosta.adv.br` não existia. Os registros de e-mail permaneciam configurados.
+- Decisão e autorização expressa para tornar o site público. Nesta revisão, por solicitação do proprietário, o projeto não foi publicado.
 - Nova confirmação dos cabeçalhos de segurança depois de qualquer mudança de plataforma ou domínio.
+- Validação manual final com teclado e leitor de tela no endereço público.
 
 ## Risco residual
 

@@ -21,6 +21,7 @@ const mimeTypes = {
 };
 
 const excludedTopLevel = new Set(['server', '.openai', '_headers']);
+const textExtensions = new Set(['.css', '.html', '.js', '.json', '.mjs', '.svg', '.txt', '.xml']);
 const files = [];
 
 function walk(directory, relative = '') {
@@ -37,11 +38,15 @@ function walk(directory, relative = '') {
 walk(staticRoot);
 
 const assets = Object.fromEntries(files.sort().map((relative) => {
-  const bytes = fs.readFileSync(path.join(staticRoot, relative));
+  const sourceBytes = fs.readFileSync(path.join(staticRoot, relative));
+  const extension = path.extname(relative).toLowerCase();
+  const bytes = textExtensions.has(extension)
+    ? Buffer.from(sourceBytes.toString('utf8').replace(/\r\n/g, '\n'))
+    : sourceBytes;
   const pathname = `/${relative}`;
   return [pathname, {
     body: bytes.toString('base64'),
-    contentType: mimeTypes[path.extname(relative).toLowerCase()] ?? 'application/octet-stream',
+    contentType: mimeTypes[extension] ?? 'application/octet-stream',
     etag: `"${crypto.createHash('sha256').update(bytes).digest('base64url')}"`,
   }];
 }));

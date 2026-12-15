@@ -95,6 +95,7 @@
 
   const updateScroll = () => {
     header?.classList.toggle('scrolled', window.scrollY > 28);
+    body.classList.toggle('past-hero', window.scrollY > window.innerHeight * 0.6);
     const available = document.documentElement.scrollHeight - window.innerHeight;
     const percentage = available > 0 ? Math.min(100, (window.scrollY / available) * 100) : 0;
     if (progress) progress.style.width = `${percentage}%`;
@@ -470,13 +471,14 @@
     } catch {
       const textarea = document.createElement('textarea');
       textarea.value = value;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
+      textarea.setAttribute('readonly', '');
+      textarea.className = 'sr-only';
       document.body.append(textarea);
       textarea.select();
-      document.execCommand('copy');
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch { copied = false; }
       textarea.remove();
-      if (lensCopyStatus) lensCopyStatus.textContent = 'Roteiro copiado.';
+      if (lensCopyStatus) lensCopyStatus.textContent = copied ? 'Roteiro copiado.' : 'Não foi possível copiar automaticamente. Selecione e copie o texto manualmente.';
     }
   });
 
@@ -495,6 +497,9 @@
     }
   };
 
+  const fontSteps = ['small', 'normal', 'large', 'xlarge'];
+  const fontLabels = { small: 'Pequeno', normal: 'Normal', large: 'Grande', xlarge: 'Muito grande' };
+  const fontLevelLabel = document.querySelector('[data-font-level]');
   const accessPanel = document.querySelector('[data-access-panel]');
   const accessButtons = Array.from(document.querySelectorAll('[data-access-open]'));
   const contrastButton = document.querySelector('[data-contrast]');
@@ -511,8 +516,11 @@
   };
 
   const applyPreferences = (preferences) => {
-    root.classList.toggle('font-large', preferences.font === 'large');
-    root.classList.toggle('font-small', preferences.font === 'small');
+    const fontLevel = fontSteps.indexOf(preferences.font) >= 0 ? preferences.font : 'normal';
+    fontSteps.forEach((step) => root.classList.toggle(`font-${step}`, step === fontLevel && step !== 'normal'));
+    if (fontLevelLabel) fontLevelLabel.textContent = fontLabels[fontLevel];
+    document.querySelector('[data-font=decrease]')?.toggleAttribute('disabled', fontLevel === fontSteps[0]);
+    document.querySelector('[data-font=increase]')?.toggleAttribute('disabled', fontLevel === fontSteps[fontSteps.length - 1]);
     body.classList.toggle('high-contrast', Boolean(preferences.contrast));
     body.classList.toggle('reduce-motion', Boolean(preferences.motion));
     syncAccessButtons();
@@ -546,7 +554,9 @@
   document.querySelectorAll('[data-font]').forEach((button) => {
     button.addEventListener('click', () => {
       const prefs = safeStorage.read();
-      prefs.font = button.dataset.font === 'increase' ? 'large' : 'small';
+      const current = fontSteps.indexOf(prefs.font) >= 0 ? fontSteps.indexOf(prefs.font) : 1;
+      const next = Math.min(fontSteps.length - 1, Math.max(0, current + (button.dataset.font === 'increase' ? 1 : -1)));
+      prefs.font = fontSteps[next];
       safeStorage.write(prefs);
       applyPreferences(prefs);
     });

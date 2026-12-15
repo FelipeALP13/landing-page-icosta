@@ -13,10 +13,14 @@ Landing page institucional da ICosta Advocacia e Consultoria Jurídica, com cont
 
 ## Recursos
 
+- Identidade institucional em verde-floresta e dourado, com tokens semânticos de cor, tipografia e espaçamento em `dist/styles.css` (temas claro e escuro, alto contraste e fontes em quatro níveis)
+- Imagens responsivas em WebP (`hero-*.webp`, `isilda-*.webp`), geradas a partir dos arquivos originais
+
 - ICosta Atlas: percursos visuais e educativos das seis áreas de atuação
 - ICosta Lente: demonstrações interativas para leitura orientada de documentos
 - Navegação responsiva e recursos de acessibilidade
 - Dados estruturados para mecanismos de busca
+- Metadados de compartilhamento com cartão social próprio
 - Contato direto pelo WhatsApp
 - Política de Segurança de Conteúdo, bloqueio de enquadramento, restrição de permissões do navegador e canal `security.txt`
 
@@ -37,9 +41,12 @@ node scripts/validate-worker.mjs
 ## Estrutura
 
 - `dist/`: versão publicável do site
+- `brand/social-card.html`: fonte editável do cartão usado em compartilhamentos
 - `scripts/check-site.mjs`: verificações de conteúdo e integridade
 - `.openai/hosting.json`: configuração de hospedagem do projeto
 
 O Worker aplica os cabeçalhos de segurança em todas as respostas. O arquivo `dist/_headers` documenta a política e a CSP no HTML funciona como defesa adicional.
+
+Os metadados de SEO já apontam para o domínio definitivo `https://icosta.adv.br/`. Isso prepara o pacote para a futura publicação, mas não publica o projeto nem modifica DNS. Antes de colocar o site no ar, o domínio deve ser vinculado à hospedagem e a entrega precisa ser validada novamente no endereço público.
 
 Desenvolvido por **Felipe Lucena**.
