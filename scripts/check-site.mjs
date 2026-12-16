@@ -179,6 +179,15 @@ const report = {
     /max-age=86400/.test(vercelHeaderMap(vercelRule('/favicon.ico'))['Cache-Control'] ?? '') &&
     vercelRule('/(.*)', (rule) => rule.has?.some((condition) => condition.type === 'host' && /vercel\\\.app/.test(condition.value)))?.headers?.[0]?.value === 'noindex',
   practiceAreaCount: (html.match(/data-practice/g) || []).length,
+  practiceAccordionReady: ['civil', 'trabalhista', 'empresarial', 'condominial', 'imobiliario', 'familia'].every((area) => (
+    html.includes(`class="practice-panel" id="area-${area}"`) && html.includes(`data-atlas-link="${area}"`) && html.includes(`data-atlas-area="${area}"`)
+  )) && !/class="practice-panel"[^>]*hidden/.test(html) && /max-width: 640px/.test(script) && /aria-expanded/.test(script),
+  footerContacts: (() => {
+    const footer = html.match(/<footer class="site-footer[\s\S]*?<\/footer>/)?.[0] ?? '';
+    return ['https://wa.me/5512981039999', 'tel:+551239229758', 'mailto:contato@icosta.adv.br', 'https://www.google.com/maps/search/', 'https://www.instagram.com/i.costaadvocacia/']
+      .every((target) => footer.includes(`href="${target}`)) && /Penido, 335, sala 104/.test(footer) && /das 8h às 17h30/.test(footer);
+  })(),
+  activeSectionIndicator: /aria-current', 'location'/.test(script) && /\[aria-current\]/.test(css),
   tinyFontDeclarations,
   imagesWithoutDimensions: bareImages.length,
   foundedIn2005: /Fundada em 2005/.test(html) && /"foundingDate": "2005"/.test(html) && !/1982/.test(html),
@@ -273,6 +282,9 @@ if (
   !report.wranglerConfigValid ||
   !report.vercelConfigValid ||
   report.practiceAreaCount !== 6 ||
+  !report.practiceAccordionReady ||
+  !report.footerContacts ||
+  !report.activeSectionIndicator ||
   report.tinyFontDeclarations !== 0 ||
   report.imagesWithoutDimensions !== 0 ||
   !report.foundedIn2005 ||

@@ -254,6 +254,81 @@
   bindTabKeyboard(atlasTabs);
   renderAtlas();
 
+  // Áreas de atuação → Atlas: abre o mapa já na área escolhida.
+  document.querySelectorAll('[data-atlas-link]').forEach((link) => link.addEventListener('click', (event) => {
+    const tab = atlasTabs.find((item) => item.dataset.atlasArea === link.dataset.atlasLink);
+    const section = document.querySelector('#mapa-juridico');
+    if (!tab || !section) return;
+    event.preventDefault();
+    tab.click();
+    history.pushState(null, '', '#mapa-juridico');
+    section.scrollIntoView();
+    tab.focus({ preventScroll: true });
+  }));
+
+  // Áreas de atuação em accordion somente no celular; sem JavaScript, tudo permanece visível.
+  const practiceGrid = document.querySelector('.practice-grid');
+  const practiceItems = Array.from(document.querySelectorAll('[data-practice]')).map((card, index) => ({
+    heading: card.querySelector('h3'),
+    panel: card.querySelector('.practice-panel'),
+    title: card.querySelector('h3')?.textContent ?? '',
+    open: index === 0
+  })).filter((item) => item.heading && item.panel);
+  const accordionQuery = window.matchMedia('(max-width: 640px)');
+
+  const renderPracticeItem = (item, button) => {
+    button.setAttribute('aria-expanded', String(item.open));
+    item.panel.hidden = !item.open;
+  };
+
+  const syncPracticeMode = () => {
+    const accordion = accordionQuery.matches;
+    practiceGrid?.classList.toggle('is-accordion', accordion);
+    practiceItems.forEach((item) => {
+      if (!accordion) {
+        item.heading.textContent = item.title;
+        item.panel.hidden = false;
+        item.panel.classList.remove('is-opening');
+        item.panel.removeAttribute('role');
+        item.panel.removeAttribute('aria-labelledby');
+        return;
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'practice-toggle';
+      button.id = `${item.panel.id}-toggle`;
+      button.textContent = item.title;
+      button.setAttribute('aria-controls', item.panel.id);
+      button.addEventListener('click', () => {
+        item.open = !item.open;
+        item.panel.classList.toggle('is-opening', item.open);
+        renderPracticeItem(item, button);
+      });
+      item.heading.replaceChildren(button);
+      item.panel.setAttribute('role', 'region');
+      item.panel.setAttribute('aria-labelledby', button.id);
+      renderPracticeItem(item, button);
+    });
+  };
+  syncPracticeMode();
+  if (accordionQuery.addEventListener) accordionQuery.addEventListener('change', syncPracticeMode);
+  else accordionQuery.addListener(syncPracticeMode);
+
+  // Menu: marca a seção que está na faixa de leitura da tela.
+  const navLinks = Array.from(menu?.querySelectorAll(':scope > a:not(.btn)[href^="#"]') ?? []);
+  if (navLinks.length && 'IntersectionObserver' in window) {
+    const sectionObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        navLinks.forEach((link) => {
+          if (link.getAttribute('href') === `#${entry.target.id}`) link.setAttribute('aria-current', 'location');
+          else link.removeAttribute('aria-current');
+        });
+      });
+    }, { rootMargin: '-40% 0px -59% 0px' });
+    document.querySelectorAll('main > section').forEach((section) => sectionObserver.observe(section));
+  }
+
   const lensData = {
     imobiliario: {
       label: 'Contrato de locação',
